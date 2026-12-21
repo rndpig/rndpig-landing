@@ -150,4 +150,15 @@ export const APPS = [
     glow: 'oklch(0.60 0.19 282)',
     glyph: 'lucide/bell-ring',
   },
+  {
+    id: 'maker-hub',
+    label: 'Maker',
+    out: 'maker-hub/frontend/public',
+    // Blueprint blue, the app's own accent (--accent in maker-hub's index.css).
+    // Hue 228 sits between network's teal (195) and deer's blue (256); the
+    // hammer's silhouette is unlike either the wifi arcs or the deer.
+    color: 'oklch(0.76 0.12 228)',
+    glow: 'oklch(0.62 0.13 228)',
+    glyph: 'lucide/hammer',
+  },
 ]
