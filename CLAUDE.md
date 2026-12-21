@@ -62,6 +62,7 @@ rndpig-landing/
 | Dept56 Gallery | dept56.rndpig.com |
 | Health | health.rndpig.com |
 | Grocery | grocery.rndpig.com |
+| Maker | maker.rndpig.com |
 
 **Standing rule: every new app that ships gets a card in `index.html` as part of
 its deploy** (also a checklist item in the user-level `new-app-bootstrap` skill).
