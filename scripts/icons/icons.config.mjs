@@ -161,4 +161,16 @@ export const APPS = [
     glow: 'oklch(0.62 0.13 228)',
     glyph: 'lucide/hammer',
   },
+  {
+    id: 'dinner-spinner',
+    label: 'Dinner',
+    // A Next.js app: public/ sits at the repo root, and app/layout.tsx declares
+    // the icons, so wire-html.mjs and fix-caching.mjs have no index.html to edit.
+    out: 'dinner-spinner/public',
+    // The app's own blue is deer's blue, so this takes the widest gap left on
+    // the wheel instead: lime, between weather's gold (88) and lawn's green (150).
+    color: 'oklch(0.82 0.18 122)',
+    glow: 'oklch(0.70 0.17 122)',
+    glyph: 'lucide/utensils',
+  },
 ]
