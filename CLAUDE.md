@@ -1,5 +1,4 @@
 # CLAUDE.md — rndpig-landing
-# Last Updated: 2026-07-04
 
 ## Project Overview
 
@@ -32,7 +31,8 @@ No build step needed. Edit files directly.
 
 ```
 rndpig-landing/
-├── index.html           # Single-page app launcher (no JS — deleted js/script.js 2026-07-04)
+├── index.html           # Single-page app launcher
+├── js/arrange.js        # Arrange mode, with the vendored js/Sortable.min.js
 ├── js/update-check.js   # Reloads a saved Home Screen page when a newer version is published
 │                        #   (compares GitHub Pages' Last-Modified publish time; loaded by index + admin)
 ├── css/styles.css       # All styles, OKLCH tokens, pig-pink dark theme
@@ -135,8 +135,6 @@ See `docs/SUBDOMAIN_SETUP.md` for the full Cloudflare tunnel + Firebase Hosting 
 
 ## Multi-Agent Workflow
 
-**Claude = Architect/Reviewer | Codex = Builder.** See deer-deterrent `docs/handoff.md` and `docs/implementation_plan.md` for templates.
-
-**Global subagents** (available in all projects): `architecture-scout`, `code-reviewer`, `test-runner`, `codex-handoff-writer`.
+**Global subagents** (available in all projects): `architecture-scout`, `code-reviewer`, `test-runner`.
 
 **Token tips:** `/compact` at ~50% context; `/clear` between unrelated tasks. Don't add MCP servers mid-session (breaks prompt cache).
