@@ -1,6 +1,6 @@
 # Subdomain Setup Playbook — `*.rndpig.com`
 
-**Last updated:** 2026-05-31
+**Last updated:** 2026-12-23 (tunnel, DNS and port sections)
 **Audience:** AI agents and the owner provisioning a brand-new subdomain end-to-end.
 **Scope:** All `*.rndpig.com` subdomains. Covers DNS, Cloudflare Tunnel, Firebase Hosting, Firebase Auth, backend wiring, and the rndpig.com landing-page card.
 
@@ -18,7 +18,7 @@ Before touching anything, decide:
 | Is there a backend API? | Usually yes → `<name>-api.rndpig.com` |
 | Where does the frontend run? | Firebase Hosting (project `<name>-rnp`) or GitHub Pages |
 | Where does the backend run? | The Dell server `dilger` (192.168.7.215) on a chosen localhost port |
-| Cloudflare Tunnel routing? | Reuse existing tunnel `48dab637-7544-4bb0-a38a-58e058145490` |
+| Cloudflare Tunnel routing? | Reuse existing tunnel `89d90e76-7ca7-4bef-b8de-275a4a181233` |
 | Auth model? | Firebase Auth (Google sign-in) — same pattern as deer-deterrent / weather-monitor |
 | Allowed Google account(s)? | Owner's account; restrict by `email` claim in backend |
 
@@ -28,19 +28,21 @@ Before touching anything, decide:
 |---|---|
 | 8000 | deer-deterrent backend |
 | 8001 | deer-deterrent ml-detector |
-| 8002 | network-monitor backend |
 | 8003 | weather-monitor backend |
 | 8004 | lawn-control backend |
 | 8005 | rndpig-identity (admin-api) |
 | 8006 | home-maintenance backend |
+| 8007 | network-monitor (`network-api`) |
+| 8008 | health-monitor (`health-api`) |
+| 8009 | grocery-list (`grocery-api`) |
+| 8010 | `hoa-dev` |
+| 8011 | `ask` |
+| 8013 | `maker-api` |
 | 5000 | deer-deterrent coordinator |
 | 1883/9001 | mosquitto |
-| 5432 | postgres (legacy) |
 | 8554/55123 | ring-mqtt |
-| 9080 | network-monitor frontend (containerized) |
-| 8080 | weather-monitor frontend (nginx) |
 
-Pick the next free port (e.g. **8007** for the next backend).
+This table can lag. Before picking a port, list what is in use: `ssh -n -T dilger "ss -ltn"`.
 
 ---
 
@@ -48,18 +50,15 @@ Pick the next free port (e.g. **8007** for the next backend).
 
 The owner manages DNS at https://dash.cloudflare.com → zone `rndpig.com`.
 
-For a typical app you add **two** CNAME records, both **proxied (orange cloud)**:
+A typical app needs two hostnames:
 
-| Type | Name | Target | Proxy |
-|---|---|---|---|
-| CNAME | `<name>` | `<tunnel-id>.cfargotunnel.com` | Proxied |
-| CNAME | `<name>-api` | `<tunnel-id>.cfargotunnel.com` | Proxied |
-
-Use the existing tunnel ID: `48dab637-7544-4bb0-a38a-58e058145490`
-→ target: `48dab637-7544-4bb0-a38a-58e058145490.cfargotunnel.com`
+| Hostname | Points to | How it gets created |
+|---|---|---|
+| `<name>-api` (backend) | `89d90e76-7ca7-4bef-b8de-275a4a181233.cfargotunnel.com`, proxied | Created for you when you add the route in step 2 |
+| `<name>` (frontend) | Firebase Hosting | Use the records Firebase asks for in step 3f |
 
 **Notes:**
-- For Firebase-hosted frontends you can alternatively point the frontend CNAME to the Firebase target (`<project>.web.app`) — but routing through Cloudflare Tunnel + a small reverse proxy on dilger is the established pattern (matches weather, network).
+- App frontends do not go through the tunnel. Only backends (and a few server-hosted pages) do.
 - TTL: leave on Auto.
 - No GoDaddy changes are required.
 
@@ -67,44 +66,15 @@ Use the existing tunnel ID: `48dab637-7544-4bb0-a38a-58e058145490`
 
 ---
 
-## 2. Cloudflare Tunnel — add ingress rules
+## 2. Cloudflare Tunnel — add the backend route
 
-The tunnel runs as `cloudflared.service` (systemd) on dilger. Its config lives at `/etc/cloudflared/config.yml` (root-owned). The repo copy is at `weather-monitor/cloudflared-config.yml`.
+The tunnel (`89d90e76-7ca7-4bef-b8de-275a4a181233`) runs as `cloudflared.service` on dilger, started with a token. **Its routes are managed in the Cloudflare Zero Trust dashboard.** The server ignores `/etc/cloudflared/config.yml`, which is left over from the old tunnel (`48dab637`); editing it does nothing.
 
-### 2a. Edit the tunnel config on dilger
+1. Open the Cloudflare Zero Trust dashboard, find the tunnels list, and open tunnel `89d90e76`.
+2. Add a public hostname: `<name>-api.rndpig.com` → `http://localhost:<backend-port>`.
+3. Check that the DNS record exists in the `rndpig.com` zone and points to `89d90e76-7ca7-4bef-b8de-275a4a181233.cfargotunnel.com`.
 
-Add two new ingress entries **above** the catch-all `http_status:404`:
-
-```yaml
-ingress:
-  # ... existing entries ...
-  - hostname: <name>.rndpig.com
-    service: http://localhost:<frontend-port>     # often 8080-style nginx proxy or Firebase pass-through
-  - hostname: <name>-api.rndpig.com
-    service: http://localhost:<backend-port>
-  - service: http_status:404
-```
-
-Apply it:
-
-```powershell
-# from local repo, edit weather-monitor/cloudflared-config.yml first, then:
-scp weather-monitor/cloudflared-config.yml dilger:/tmp/cloudflared-config.yml
-ssh -n -T dilger "sudo cp /tmp/cloudflared-config.yml /etc/cloudflared/config.yml && sudo systemctl restart cloudflared && sudo systemctl status cloudflared --no-pager | head -15"
-```
-
-### 2b. Authorize the tunnel for the new hostnames
-
-If the hostnames don't already resolve (check `Resolve-DnsName <name>.rndpig.com`), tell Cloudflare which tunnel owns them:
-
-```bash
-ssh -n -T dilger "cloudflared tunnel route dns 48dab637-7544-4bb0-a38a-58e058145490 <name>.rndpig.com"
-ssh -n -T dilger "cloudflared tunnel route dns 48dab637-7544-4bb0-a38a-58e058145490 <name>-api.rndpig.com"
-```
-
-These commands create the CNAME for you if step 1 was skipped, but doing it explicitly in the dashboard is preferred for visibility.
-
-> **Always commit `cloudflared-config.yml` back to the repo** so the next agent has an accurate snapshot of tunnel routing.
+The change applies without restarting `cloudflared`. Do not run `cloudflared tunnel route dns` with the old tunnel ID: it would point the new name at a tunnel the server is not running.
 
 ---
 
@@ -163,9 +133,9 @@ The resulting `firebase.json` should mirror `deer-deterrent/frontend/firebase.js
 
 Firebase Console → Hosting → Add custom domain → `<name>.rndpig.com`.
 
-Firebase will ask for an **A record verification** (a `TXT` record). Add the TXT record in Cloudflare (DNS Only / grey cloud). Once verified, **delete the TXT** and let the existing Cloudflare-proxied CNAME from step 1 do the routing.
+Firebase will ask for an **A record verification** (a `TXT` record). Add the TXT record in Cloudflare (DNS Only / grey cloud). Once verified, **delete the TXT** and keep the record that points `<name>` at Firebase.
 
-> If you ever see `Site Not Found` from Firebase via the custom domain, it's almost always because the proxied CNAME is missing or the Firebase domain wasn't authorized — re-check steps 1 and 3d.
+> If you ever see `Site Not Found` from Firebase via the custom domain, it's almost always because the DNS record pointing at Firebase is missing or the Firebase domain wasn't authorized — re-check steps 1 and 3d.
 
 ### 3g. Deploy
 
@@ -334,20 +304,23 @@ When you finish, update **this file** with anything that surprised you (port con
 
 ---
 
-## Reference: existing tunnel ingress (as of 2026-05-31)
+## Reference: tunnel routes (as of 2026-12-23)
 
-```yaml
-tunnel: 48dab637-7544-4bb0-a38a-58e058145490
-ingress:
-  - hostname: deer-api.rndpig.com       # 8000 — deer-deterrent backend
-  - hostname: network-api.rndpig.com    # 8002 — network-monitor backend
-  - hostname: network.rndpig.com        # 9080 — network-monitor frontend
-  - hostname: weather-api.rndpig.com    # 8003 — weather-monitor backend
-  - hostname: weather.rndpig.com        # 8080 — weather-monitor frontend
-  - service: http_status:404
-```
+Tunnel `89d90e76-7ca7-4bef-b8de-275a4a181233`. The dashboard is the source of truth.
 
-`deer.rndpig.com` and `dinner.rndpig.com` route to Firebase Hosting directly via Cloudflare CNAMEs and don't need tunnel ingress.
+| Hostname | Port on dilger |
+|---|---|
+| deer-api.rndpig.com | 8000 |
+| weather-api.rndpig.com | 8003 |
+| lawn-api.rndpig.com | 8004 |
+| admin-api.rndpig.com | 8005 |
+| home-api.rndpig.com | 8006 |
+| network-api.rndpig.com | 8007 |
+| health-api.rndpig.com | 8008 |
+| grocery-api.rndpig.com | 8009 |
+| hoa-dev.rndpig.com | 8010 |
+| ask.rndpig.com | 8011 |
+| maker-api.rndpig.com | 8013 |
 
 ---
 
@@ -357,7 +330,7 @@ ingress:
 |---|---|---|---|
 | deer.rndpig.com | Firebase (`deer-deterrent-rnp`) | dilger:8000 (Docker) | Firebase + INTERNAL_API_KEY |
 | weather.rndpig.com | Firebase (`weather-monitor-rnp`) | dilger:8003 (systemd) | (currently public) |
-| network.rndpig.com | dilger:9080 (Docker) | dilger:8002 | Firebase |
+| network.rndpig.com | Firebase | dilger:8007 | Firebase |
 | lawn.rndpig.com | Firebase (`lawn-rnp`) — *planned* | dilger:8004 (systemd) — *scaffold only* | Firebase + INTERNAL_API_KEY |
 | dinner.rndpig.com | Firebase | — | — |
 | dept56.rndpig.com | Firebase | — | — |
