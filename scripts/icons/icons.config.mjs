@@ -173,4 +173,15 @@ export const APPS = [
     glow: 'oklch(0.70 0.17 122)',
     glyph: 'lucide/utensils',
   },
+  {
+    id: 'gathering',
+    label: 'Gathering',
+    out: 'gathering/frontend/public',
+    // Cranberry, the app's own frame and the button on its pop-up turkey. Hue 27 is
+    // a true red in the gap between health's rose (15) and grocery's orange (55);
+    // the drumstick is unlike the heart and the bag in outline.
+    color: 'oklch(0.68 0.20 27)',
+    glow: 'oklch(0.58 0.21 27)',
+    glyph: 'lucide/drumstick',
+  },
 ]
