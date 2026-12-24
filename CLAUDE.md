@@ -66,6 +66,7 @@ rndpig-landing/
 | Notify | notify.rndpig.com |
 | Ask | ask.rndpig.com |
 | Maker | maker.rndpig.com |
+| Gathering | gathering.rndpig.com |
 
 **Standing rule: every new app that ships gets a card in `index.html` as part of
 its deploy** (also a checklist item in the `home:new-app-bootstrap` skill).
