@@ -14,19 +14,43 @@
     --surface-hover: oklch(0.235 0.012 275);
     --ink:           oklch(0.95 0.005 275);
     --ink-soft:      oklch(0.74 0.010 275);
-    --ink-faint:     oklch(0.62 0.012 275);
+    --ink-faint:     oklch(0.66 0.012 275);
     --accent:        oklch(0.70 0.14 259);   /* blue */
     --accent-bright: oklch(0.76 0.12 259);
     --accent-tint:   oklch(0.70 0.14 259 / 0.10);
+    --accent-hover:  oklch(0.70 0.14 259 / 0.16);
+    --accent-press:  oklch(0.70 0.14 259 / 0.28);
+    --surface-press: oklch(0.27 0.018 270);
+    --danger:        oklch(0.72 0.16 25);
+    --ok:            oklch(0.79 0.15 150);
     --border:        oklch(0.32 0.012 275);
     --border-hover:  oklch(0.70 0.14 259 / 0.55);
     --snout-pink:    oklch(0.78 0.10 356);   /* logo only */
     --radius: 14px;
+    --radius-control: 10px;
+    --control: 2.75rem;                      /* 44px touch target */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mouse and trackpad can take a tighter control. */
+@media (hover: hover) and (pointer: fine) {
+    :root { --control: 2.25rem; }
 }
 
 html {
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent; /* every control has its own press state */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+[hidden] { display: none !important; }
+
+::selection { background: oklch(0.70 0.14 259 / 0.35); }
+
+:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
 }
 
 body {
@@ -62,15 +86,20 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 3.5rem;
+    flex-wrap: wrap;
+    min-height: 3.5rem;
 }
 
 .brand {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
+    min-height: var(--control);
+    border-radius: var(--radius-control);
     text-decoration: none;
 }
+
+.brand:active { opacity: 0.6; }
 
 .brand-name {
     font-size: 1.35rem;
@@ -86,38 +115,58 @@ body {
     transition: transform 0.35s var(--ease-out);
 }
 
-.brand:hover .brand-mark {
-    transform: rotate(-8deg) scale(1.08);
-}
-
 .nav {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-right: -0.5rem;
 }
 
-.nav-link {
-    text-decoration: none;
-    color: var(--ink-soft);
-    font-weight: 500;
+/* One look for everything in the header: text links, the Arrange toggle, icons. */
+.nav-link,
+.nav-settings {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control);
+    min-height: var(--control);
+    padding: 0 0.7rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+    cursor: pointer;
+    font: inherit;
     font-size: 0.95rem;
-    transition: color 0.2s ease;
-}
-
-.nav-link:hover {
-    color: var(--accent);
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-decoration: none;
 }
 
 .nav-settings {
-    display: flex;
-    align-items: center;
+    padding: 0;
     color: var(--ink-faint);
-    text-decoration: none;
-    transition: color 0.2s ease;
 }
 
-.nav-settings:hover {
-    color: var(--accent);
+.nav-arrange[aria-pressed="true"] {
+    color: var(--accent-bright);
+    background: var(--accent-hover);
+    border-color: var(--border-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.08); }
+    .nav-link:hover,
+    .nav-settings:hover { color: var(--accent); background: var(--accent-tint); }
+    .nav-arrange[aria-pressed="true"]:hover { color: var(--accent-bright); background: oklch(0.70 0.14 259 / 0.22); }
+}
+
+.nav-link:active,
+.nav-settings:active,
+.nav-arrange[aria-pressed="true"]:active {
+    color: var(--ink);
+    background: var(--accent-press);
 }
 
 /* App launcher grid — starts right under the header */
@@ -149,6 +198,7 @@ main.container {
 .app {
     display: flex;
     align-items: center;
+    flex-wrap: wrap; /* enlarged text drops under the glyph instead of squeezing */
     gap: 0.95rem;
     height: 100%;
     padding: 1rem 1.1rem;
@@ -156,21 +206,18 @@ main.container {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     text-decoration: none;
+    -webkit-touch-callout: none;
     transition:
         border-color 0.25s ease,
         background 0.25s ease,
         transform 0.3s var(--ease-out);
 }
 
-.app:hover {
-    background: var(--surface-hover);
-    border-color: var(--border-hover);
-    transform: translateY(-2px);
-}
-
-.app:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+.app:active {
+    background: var(--surface-press);
+    border-color: var(--accent);
+    transform: scale(0.98);
+    transition-duration: 0s;
 }
 
 .app-glyph {
@@ -196,9 +243,11 @@ main.container {
 
 .app-body {
     display: flex;
+    flex: 1 1 9rem;
     flex-direction: column;
     gap: 0.1rem;
     min-width: 0;
+    overflow-wrap: break-word;
 }
 
 .app-name {
@@ -223,17 +272,38 @@ main.container {
 .app-arrow {
     margin-left: auto;
     flex: none;
-    color: var(--accent);
-    font-size: 1.05rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     opacity: 0;
     transform: translateX(-4px);
     transition: opacity 0.25s ease, transform 0.3s var(--ease-out);
 }
 
-.app:hover .app-arrow,
 .app:focus-visible .app-arrow {
     opacity: 1;
     transform: translateX(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .app:hover {
+        background: var(--surface-hover);
+        border-color: var(--border-hover);
+        transform: translateY(-2px);
+    }
+    .app:hover:active {
+        background: var(--surface-press);
+        border-color: var(--accent);
+        transform: scale(0.99);
+    }
+    .app:hover .app-arrow {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 /* Footer */
@@ -268,6 +338,12 @@ main.container {
     .brand-mark {
         transition: none;
     }
+    .app:hover,
+    .app:active,
+    .app:hover:active,
+    .brand:hover .brand-mark {
+        transform: none;
+    }
 }
 
 /* Small screens */
@@ -287,25 +363,11 @@ main.container {
         width: 2.6rem;
         height: 2.6rem;
     }
+    .app-desc { font-size: 0.9375rem; }
+    .app-slug { font-size: 0.8125rem; }
 }
 
 /* ---- Arrange mode (drag to reorder the app cards) ------------------------- */
-
-/* The Arrange toggle is a <button> styled to match .nav-link. */
-.nav-arrange {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 500;
-    font-size: 0.95rem;
-    color: var(--ink-soft);
-    transition: color 0.2s ease;
-}
-.nav-arrange:hover { color: var(--accent); }
-.nav-arrange[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
 
 /* While arranging: cards signal draggability; hover chrome is calmed down. */
 .arranging .app {
@@ -313,7 +375,8 @@ main.container {
     user-select: none;
 }
 .arranging .app:active { cursor: grabbing; }
-.arranging .app:hover {
+.arranging .app:hover,
+.arranging .app:active {
     transform: none;
     border-color: var(--border-hover);
 }
@@ -337,63 +400,120 @@ main.container {
     border-color: var(--accent);
 }
 
-/* Toolbar under the grid, shown only in arrange mode. The [hidden] rule must
-   out-specify `.arrange-bar` so the attribute actually hides it. */
-.arrange-bar[hidden] { display: none; }
+/* Toolbar under the grid, shown only in arrange mode. It sticks to the bottom
+   of the screen so Done is in reach without scrolling past every card. */
 .arrange-bar {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 5;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: 0.5rem;
     margin-top: clamp(0.8rem, 2vw, 1.1rem);
-    padding: 0.7rem 0.9rem;
-    background: var(--accent-tint);
+    padding: 0.75rem 0.9rem;
+    background: oklch(0.23 0.028 265);
     border: 1px solid var(--border-hover);
     border-radius: var(--radius);
+    box-shadow: 0 10px 28px oklch(0 0 0 / 0.45);
 }
 .arrange-hint {
     color: var(--ink-soft);
     font-size: 0.9rem;
-    margin-right: auto;
+    flex: 1 1 100%;
 }
-.arrange-btn {
-    appearance: none;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 600;
-    padding: 0.4rem 0.85rem;
-    border-radius: 9px;
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--bg);
-    transition: filter 0.15s ease, background 0.15s ease;
-}
-.arrange-btn:hover { filter: brightness(1.08); }
-.arrange-btn--ghost {
-    background: none;
-    color: var(--accent);
-}
-.arrange-btn--ghost:hover { background: var(--accent-tint); filter: none; }
-
-/* Secondary action styled as a quiet text link so Reset/Done carry the bar. */
-.arrange-link {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0.4rem 0.2rem;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--ink-faint);
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-    transition: color 0.15s ease;
-}
-.arrange-link:hover { color: var(--accent); }
-.arrange-bar [hidden] { display: none; }
+.arrange-bar .btn { padding: 0 0.75rem; }
+/* Wide enough for "Link copied", so the bar does not shift when the label changes. */
+#arrange-share { min-width: 6.25rem; margin-right: auto; }
 
 @media (prefers-reduced-motion: reduce) {
     .app-drag .app { box-shadow: none; }
+}
+
+/* ---- Buttons (launcher and admin) ----------------------------------------- */
+
+.btn {
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-width: var(--control);
+    min-height: var(--control);
+    padding: 0 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn--outline { background: transparent; border-color: var(--border-hover); color: var(--accent-bright); }
+.btn--quiet {
+    background: transparent;
+    color: var(--ink-soft);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+.btn--remove { padding: 0; background: transparent; color: var(--danger); }
+
+@media (hover: hover) and (pointer: fine) {
+    .btn--primary:hover { background: var(--accent-bright); border-color: var(--accent-bright); }
+    .btn--outline:hover { background: var(--accent-hover); }
+    .btn--quiet:hover { background: var(--accent-tint); color: var(--accent-bright); }
+    .btn--remove:hover { background: oklch(0.72 0.16 25 / 0.14); }
+}
+
+.btn--primary:active { background: oklch(0.60 0.13 259); border-color: oklch(0.60 0.13 259); }
+.btn--outline:active { background: var(--accent-press); }
+.btn--quiet:active { background: var(--accent-press); color: var(--ink); }
+.btn--remove:active { background: oklch(0.72 0.16 25 / 0.30); }
+.btn:active { transform: scale(0.97); }
+
+/* After the variants, so an unavailable button answers neither hover nor press. */
+.btn:disabled,
+.btn:disabled:hover,
+.btn:disabled:active {
+    background: var(--surface-hover);
+    border-color: var(--border);
+    color: var(--ink-faint);
+    cursor: not-allowed;
+    opacity: 0.6;
+    transform: none;
+}
+.btn--remove:disabled,
+.btn--remove:disabled:hover,
+.btn--remove:disabled:active { background: transparent; border-color: transparent; opacity: 0.4; }
+
+/* Loading: a spinner takes the icon's place, or covers the label, which keeps
+   its room (and its accessible name) so the width does not change. */
+.btn[aria-busy="true"] { cursor: progress; transform: none; }
+.btn[aria-busy="true"]:not(.btn--icon-label) { -webkit-text-fill-color: transparent; }
+.btn[aria-busy="true"] > svg { visibility: hidden; }
+.btn[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.5rem);
+    left: calc(50% - 0.5rem);
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+/* On a button with an icon and a label, the spinner sits where the icon was. */
+.btn--icon-label[aria-busy="true"]::after { left: 1.0625rem; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .btn:active { transform: none; }
+    .btn[aria-busy="true"]::after { animation: pulse 1.4s ease-in-out infinite; }
 }

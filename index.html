@@ -23,7 +23,7 @@
       gtag('config', 'G-JKFNH6HFHQ');
     </script>
 </head>
-<body>
+<body ontouchstart=""><!-- the empty handler lets iOS show :active press states -->
     <!-- Shared snout mark + app glyphs -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
@@ -33,6 +33,10 @@
                 <rect x="3.1" y="5.9" width="17.8" height="12.2" rx="5.6" fill="none" stroke="currentColor" stroke-width="1.75"/>
                 <ellipse cx="8.7" cy="12.2" rx="1.5" ry="2.3" fill="currentColor" transform="rotate(-15 8.7 12.2)"/>
                 <ellipse cx="15.3" cy="12.2" rx="1.5" ry="2.3" fill="currentColor" transform="rotate(15 15.3 12.2)"/>
+            </symbol>
+            <symbol id="g-arrow" viewBox="0 0 24 24">
+                <path d="M5 12h14"/>
+                <path d="m13 6 6 6-6 6"/>
             </symbol>
             <symbol id="g-dinner" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="8.25"/>
@@ -118,7 +122,7 @@
                 <button type="button" id="arrange-toggle" class="nav-link nav-arrange" aria-pressed="false" title="Rearrange the app cards">Arrange</button>
                 <a href="mailto:rndpig@gmail.com?subject=rndpig.com contact" class="nav-link">Contact</a>
                 <a href="/admin/" class="nav-settings" title="Admin" aria-label="Admin">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 </a>
             </nav>
         </div>
@@ -134,7 +138,7 @@
                         <span class="app-desc">An animated decision maker for family dinner restaurants.</span>
                         <span class="app-slug">dinner.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:1">
@@ -145,7 +149,7 @@
                         <span class="app-desc">AI deer detection on the Ring cameras, wired to the sprinklers.</span>
                         <span class="app-slug">deer.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:2">
@@ -156,7 +160,7 @@
                         <span class="app-desc">Backyard weather station and solar production, live.</span>
                         <span class="app-slug">weather.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:3">
@@ -167,7 +171,7 @@
                         <span class="app-desc">Irrigation, plantings, and property care in one place.</span>
                         <span class="app-slug">lawn.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:4">
@@ -178,7 +182,7 @@
                         <span class="app-desc">Tasks, equipment, and upkeep for the house.</span>
                         <span class="app-slug">home.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:5">
@@ -189,7 +193,7 @@
                         <span class="app-desc">Who and what is on the eero mesh network.</span>
                         <span class="app-slug">network.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:6">
@@ -200,7 +204,7 @@
                         <span class="app-desc">The Department 56 village collection, cataloged.</span>
                         <span class="app-slug">dept56.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:7">
@@ -211,7 +215,7 @@
                         <span class="app-desc">Nine years of sleep, heart, and activity trends from the wearable.</span>
                         <span class="app-slug">health.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:8">
@@ -222,7 +226,7 @@
                         <span class="app-desc">The family lists for Schnucks and Costco, shared and checked off together.</span>
                         <span class="app-slug">grocery.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:9">
@@ -233,7 +237,7 @@
                         <span class="app-desc">Banking, investments, and taxes in one ledger. Opens only on the home network.</span>
                         <span class="app-slug">finance.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:10">
@@ -244,7 +248,7 @@
                         <span class="app-desc">Alerts from the other apps, with a badge on the icon when something needs doing.</span>
                         <span class="app-slug">notify.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:11">
@@ -255,7 +259,7 @@
                         <span class="app-desc">One place to ask Claude across the home apps: weather, lawn, deer, and health together.</span>
                         <span class="app-slug">ask.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:12">
@@ -266,7 +270,7 @@
                         <span class="app-desc">Guides, ideas, and projects for everything the family makes.</span>
                         <span class="app-slug">maker.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
             <li style="--i:13">
@@ -277,15 +281,15 @@
                         <span class="app-desc">For holidays, dinners, and every other time the family gets together.</span>
                         <span class="app-slug">gathering.rndpig.com</span>
                     </span>
-                    <span class="app-arrow" aria-hidden="true">→</span>
+                    <svg class="app-arrow" aria-hidden="true"><use href="#g-arrow"/></svg>
                 </a>
             </li>
         </ul>
         <div id="arrange-bar" class="arrange-bar" hidden>
             <span class="arrange-hint">Drag the cards into the order you want, then tap Done. It is saved on this device. Share order sends it to your other devices.</span>
-            <button type="button" id="arrange-share" class="arrange-link" title="Copy a link that applies this order on another device">Share order</button>
-            <button type="button" id="arrange-reset" class="arrange-btn arrange-btn--ghost" hidden>Reset to default</button>
-            <button type="button" id="arrange-done" class="arrange-btn">Done</button>
+            <button type="button" id="arrange-share" class="btn btn--quiet" title="Copy a link that applies this order on another device">Share order</button>
+            <button type="button" id="arrange-reset" class="btn btn--outline" hidden>Reset to default</button>
+            <button type="button" id="arrange-done" class="btn btn--primary">Done</button>
         </div>
     </main>
 

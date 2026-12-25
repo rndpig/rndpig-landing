@@ -185,6 +185,8 @@
     list.removeEventListener("click", blockNav, true);
     document.body.classList.remove("arranging");
     toggle.setAttribute("aria-pressed", "false");
+    // Do not strand keyboard focus inside the bar that is about to disappear.
+    if (bar.contains(document.activeElement)) toggle.focus();
     bar.hidden = true;
     orderAtEntry = null;
   }
@@ -203,6 +205,7 @@
 
   function reset() {
     applyOrder(committedOrder(), false);
+    doneBtn.focus(); // Reset is about to hide itself
     updateReset();
   }
 
@@ -235,7 +238,7 @@
     var touch = window.matchMedia && window.matchMedia("(hover: none)").matches;
     if (touch && navigator.share) {
       navigator.share({ title: "rndpig app order", url: url }).then(
-        function () { flash(shareBtn, "Shared ✓"); },
+        function () { flash(shareBtn, "Shared"); },
         function (err) {
           if (!err || err.name !== "AbortError") copyText(url);
         }
@@ -248,7 +251,7 @@
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        function () { flash(shareBtn, "Link copied ✓"); },
+        function () { flash(shareBtn, "Link copied"); },
         function () { fallbackCopy(text); }
       );
     } else {
@@ -266,7 +269,7 @@
     ta.select();
     try {
       document.execCommand("copy");
-      flash(shareBtn, "Link copied ✓");
+      flash(shareBtn, "Link copied");
     } catch (err) {
       flash(shareBtn, "Copy failed");
     }
