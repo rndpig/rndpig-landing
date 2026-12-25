@@ -165,6 +165,9 @@
     document.body.classList.add("arranging");
     toggle.setAttribute("aria-pressed", "true");
     bar.hidden = false;
+    // The header stops sticking while arranging, so go to the top: otherwise a
+    // scrolled page loses the button just tapped and never shows the hint.
+    window.scrollTo({ top: 0, behavior: "instant" });
     updateReset();
     sortable = window.Sortable.create(list, {
       animation: 160,
