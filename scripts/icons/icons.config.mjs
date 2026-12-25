@@ -184,4 +184,15 @@ export const APPS = [
     glow: 'oklch(0.58 0.21 27)',
     glyph: 'lucide/drumstick',
   },
+  {
+    id: 'rndpig-ask',
+    label: 'Ask',
+    // Two plain pages served by its own backend (hub/app.py), which declare and
+    // serve the icons themselves: wire-html.mjs and fix-caching.mjs do not apply.
+    out: 'rndpig-ask/hub/static',
+    // White on purpose: every other app has a color, and Ask reads across them all.
+    color: 'oklch(0.93 0.01 250)',
+    glow: 'oklch(0.80 0.02 250)',
+    glyph: 'lucide/message-circle-question-mark',
+  },
 ]
