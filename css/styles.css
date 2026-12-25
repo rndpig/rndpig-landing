@@ -119,7 +119,7 @@ body {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: min(0.25rem, 1vw); /* the vw caps keep enlarged text to one nav row */
     margin-right: -0.5rem;
 }
 
@@ -132,7 +132,7 @@ body {
     justify-content: center;
     min-width: var(--control);
     min-height: var(--control);
-    padding: 0 0.7rem;
+    padding: 0 min(0.7rem, 2.5vw);
     border: 1px solid transparent;
     border-radius: var(--radius-control);
     background: none;
@@ -145,6 +145,7 @@ body {
 }
 
 .nav-settings {
+    min-width: min(var(--control), 14vw); /* 14vw is still 44px at 320 wide */
     padding: 0;
     color: var(--ink-faint);
 }
@@ -401,7 +402,10 @@ main.container {
 }
 
 /* Toolbar under the grid, shown only in arrange mode. It sticks to the bottom
-   of the screen so Done is in reach without scrolling past every card. */
+   of the screen so Done is in reach without scrolling past every card. Only the
+   buttons are stuck there, and the header lets go: with enlarged text, anything
+   more covers the cards being dragged. */
+.arranging .header { position: static; }
 .arrange-bar {
     position: sticky;
     bottom: 0.75rem;
@@ -409,20 +413,22 @@ main.container {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: min(0.5rem, 2.5vw);
     margin-top: clamp(0.8rem, 2vw, 1.1rem);
-    padding: 0.75rem 0.9rem;
+    padding: min(0.75rem, 3vw) min(0.9rem, 3vw);
     background: oklch(0.23 0.028 265);
     border: 1px solid var(--border-hover);
     border-radius: var(--radius);
     box-shadow: 0 10px 28px oklch(0 0 0 / 0.45);
 }
 .arrange-hint {
+    display: none;
+    margin-bottom: 0.75rem;
     color: var(--ink-soft);
     font-size: 0.9rem;
-    flex: 1 1 100%;
 }
-.arrange-bar .btn { padding: 0 0.75rem; }
+.arranging .arrange-hint { display: block; }
+.arrange-bar .btn { min-height: min(var(--control), 4rem, 64px); padding: 0 min(0.75rem, 3vw); }
 /* Wide enough for "Link copied", so the bar does not shift when the label changes. */
 #arrange-share { min-width: 6.25rem; margin-right: auto; }
 

@@ -147,6 +147,9 @@
     const statusMsg      = document.getElementById('status-msg');
 
     let canEdit = false; // true once the allowlist has loaded for this account
+    // Kept outside the buttons: every list reload replaces them.
+    const removing = new Set();
+    let loads = 0; // only the newest reload may draw
 
     // Add needs something shaped like an address, and permission to use it.
     function syncAdd() {
@@ -178,12 +181,14 @@
     }
 
     async function loadList() {
+      const load = ++loads;
       loadingMsg.textContent = 'Loading…';
       try {
         const token = await getToken();
         const res = await fetch(`${ID_API}/api/v1/allowlist`, {
           headers: { Authorization: `Bearer ${token}` }
         });
+        if (load !== loads) return;
         if (res.status === 403) {
           loadingMsg.textContent = 'Your account is not on the allowlist.';
           emailList.innerHTML = '';
@@ -193,6 +198,7 @@
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (load !== loads) return;
         loadingMsg.textContent = '';
         const emails = data.emails || [];
         emailList.innerHTML = '';
@@ -200,7 +206,7 @@
         canEdit = true;
         syncAdd();
       } catch (e) {
-        loadingMsg.textContent = `Error: ${e.message}`;
+        if (load === loads) loadingMsg.textContent = `Error: ${e.message}`;
       }
     }
 
@@ -215,41 +221,61 @@
       delBtn.title = `Remove ${email}`;
       delBtn.setAttribute('aria-label', `Remove ${email}`);
       delBtn.disabled = total <= 1;
+      if (removing.has(email)) delBtn.setAttribute('aria-busy', 'true');
       delBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
-      delBtn.addEventListener('click', () => removeEmail(email, delBtn));
+      delBtn.addEventListener('click', () => removeEmail(email));
       li.append(label, delBtn);
       emailList.appendChild(li);
     }
 
-    async function removeEmail(email, btn) {
-      if (btn.getAttribute('aria-busy') === 'true') return;
-      if (!confirm(`Remove ${email} from the allowlist?`)) return;
-      setStatus('');
-      await whileBusy(btn, async () => {
-        try {
-          const token = await getToken();
-          const res = await fetch(`${ID_API}/api/v1/allowlist/${encodeURIComponent(email)}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          const data = await res.json();
-          if (!res.ok) { setStatus(data.detail || 'Error', 'err'); return; }
-          setStatus(data.message, 'ok');
-          await loadList();
-        } catch (e) {
-          setStatus(e.message, 'err');
-        }
-      });
+    function markRemoving(email, on) {
+      if (on) removing.add(email); else removing.delete(email);
+      const li = [...emailList.children].find(el => el.dataset.email === email);
+      const btn = li?.querySelector('button');
+      if (on) btn?.setAttribute('aria-busy', 'true'); else btn?.removeAttribute('aria-busy');
     }
 
-    const signInBtn = document.getElementById('sign-in-btn');
-    signInBtn.addEventListener('click', () => whileBusy(signInBtn, () => {
+    async function removeEmail(email) {
+      if (removing.has(email)) return;
+      if (!confirm(`Remove ${email} from the allowlist?`)) return;
       setStatus('');
-      return signInWithPopup(auth, provider).catch(e => {
+      markRemoving(email, true);
+      try {
+        const token = await getToken();
+        const res = await fetch(`${ID_API}/api/v1/allowlist/${encodeURIComponent(email)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) { setStatus(data.detail || 'Error', 'err'); return; }
+        setStatus(data.message, 'ok');
+        await loadList();
+      } catch (e) {
+        setStatus(e.message, 'err');
+      } finally {
+        markRemoving(email, false);
+      }
+    }
+
+    // Sign in is the one button that takes a second tap while busy: Firebase
+    // notices a closed Google window only some seconds later (and a Home Screen
+    // app may never), so a new tap opens a new window and drops the old one.
+    const signInBtn = document.getElementById('sign-in-btn');
+    let signInTry = 0;
+    signInBtn.addEventListener('click', async () => {
+      const mine = ++signInTry;
+      setStatus('');
+      signInBtn.setAttribute('aria-busy', 'true');
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
         // Closing the Google window is a choice, not an error to report.
-        if (e.code !== 'auth/popup-closed-by-user') setStatus(e.message, 'err');
-      });
-    }));
+        const quiet = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
+        if (mine === signInTry && !quiet.includes(e.code)) setStatus(e.message, 'err');
+      } finally {
+        if (mine === signInTry) signInBtn.removeAttribute('aria-busy');
+      }
+    });
     document.getElementById('sign-out-btn').addEventListener('click', () =>
       signOut(auth)
     );
