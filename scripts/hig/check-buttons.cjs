@@ -75,8 +75,11 @@ function collect() {
     || (el.labels && el.labels[0]?.textContent) || '').trim();
   const seen = new Set();
   const found = [];
-  const query = 'button, [role=button], [role=tab], [role=switch], [role=menuitem], [role=radio], summary, input[type=button], input[type=submit], a[class*=btn], a[class*=button]';
-  const all = [...document.querySelectorAll(query)].filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0 && !el.closest('[inert], [aria-hidden=true]'));
+  const query = 'button, [role=button], [role=tab], [role=switch], [role=menuitem], [role=radio], summary, input[type=button], input[type=submit], a[class*=btn], a[class*=button], nav a, a[aria-current], label:has(input[type=file]), label:has(input[type=checkbox]), label:has(input[type=radio])';
+  const listed = [...document.querySelectorAll(query)].filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0 && !el.closest('[inert], [aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none');
+  // With a dialog open, only what is inside it can be used.
+  const top = [...document.querySelectorAll('[aria-modal=true], dialog[open], [role=dialog], [role=alertdialog]')].filter((d) => d.checkVisibility()).at(-1);
+  const all = top ? listed.filter((el) => top.contains(el)) : listed;
   for (const el of all) {
     const attrs = ['aria-pressed', 'aria-selected', 'aria-current', 'aria-checked', 'aria-expanded'].map((a) => el.getAttribute(a)).join();
     const r0 = el.getBoundingClientRect();
@@ -119,7 +122,11 @@ function collect() {
       hit, contrast, size, large, covered,
     });
   }
-  return { found, total: all.length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  const real = 'a[href], button, label, input, select, summary, svg, [role=button], [role=tab], [role=switch], [role=menuitem], [role=radio], [tabindex]';
+  const plain = [...new Set([...(top || document.body).querySelectorAll('*')]
+    .filter((el) => getComputedStyle(el).cursor === 'pointer' && getComputedStyle(el.parentElement).cursor !== 'pointer' && !el.closest(real) && !el.querySelector('a[href], button') && el.checkVisibility())
+    .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') || ''}`.slice(0, 80)))];
+  return { found, plain, total: all.length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 }
 
 // Runs in the page: everything about a button that a person could see change.
@@ -129,18 +136,46 @@ function look(id) {
   const props = ['backgroundColor', 'backgroundImage', 'color', 'borderColor', 'boxShadow', 'opacity', 'filter', 'textDecorationLine', 'fontWeight', 'fill', 'stroke'];
   const read = (node, pseudo) => { const s = getComputedStyle(node, pseudo); return props.map((p) => s[p]).concat(pseudo ? [s.content, s.display, s.animationName] : []).join(';'); };
   const s = getComputedStyle(el);
+  // The ring against the solid color around the button; null when a person has to judge.
+  const ringContrast = (node, st) => {
+    if (st.outlineStyle === 'none' || parseFloat(st.outlineWidth) < 1) return null;
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const g = c.getContext('2d');
+    const px = (v) => { g.clearRect(0, 0, 1, 1); g.fillStyle = v; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+    let bg = [255, 255, 255, 255];
+    for (let n = parseFloat(st.outlineOffset) < 0 ? node : node.parentElement; n; n = n.parentElement) {
+      const around = getComputedStyle(n);
+      const v = px(around.backgroundColor);
+      if (around.backgroundImage !== 'none' || (v[3] > 0 && v[3] < 255)) return null;
+      if (v[3] === 255) { bg = v; break; }
+    }
+    const lum = (v) => {
+      const [r, gr, b] = v.map((x) => { const k = x / 255; return k <= 0.04045 ? k / 12.92 : ((k + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+    };
+    const line = px(st.outlineColor);
+    if (line[3] !== 255) return null;
+    const [a, b] = [lum(line), lum(bg)].sort((x, y) => y - x);
+    return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
+  };
   const inner = [...el.querySelectorAll('*')].slice(0, 6).map((n) => read(n)).join('|');
   const ring = (st) => (st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 1 ? `${st.outlineWidth} ${st.outlineColor}` : '');
-  return { paint: [read(el), read(el, '::before'), read(el, '::after'), inner].join('||'), shape: `${s.transform};${s.scale};${s.translate}`, ring: ring(s) };
+  return { paint: [read(el), read(el, '::before'), read(el, '::after'), inner].join('||'), shape: `${s.transform};${s.scale};${s.translate}`, ring: ring(s), ringContrast: ringContrast(el, s) };
 }
 
 async function check(page, cdp, view, label) {
-  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
-  const { found, total, overflow } = await page.evaluate(collect);
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('*,*::before,*::after{transition:none!important;animation:none!important}');
+    document.adoptedStyleSheets.push(sheet);
+  });
+  const { found, plain, total, overflow } = await page.evaluate(collect);
   await cdp.send('DOM.enable');
   await cdp.send('CSS.enable');
   const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-  const problems = [];
+  const problems = plain.map((detail) => ({ rule: 'tappable-but-not-a-button', detail }));
+  const notes = [];
   if (overflow > 1) problems.push({ rule: 'page-scrolls-sideways', detail: `${overflow}px` });
   for (const b of found) {
     const fail = (rule, detail) => problems.push({ rule, button: b.name || '(no name)', cls: b.cls, detail });
@@ -154,7 +189,14 @@ async function check(page, cdp, view, label) {
     if (!rest) continue;
     if (!b.name) fail('no-accessible-name');
     if (b.covered) fail('covered-by-something');
-    if (view.min && Math.min(...b.hit) < view.min) fail(Math.min(...b.hit) < (view.min === 44 ? 28 : 20) ? 'hit-area-below-floor' : 'hit-area-small', b.hit.join('x'));
+    if (view.min && !b.covered && Math.min(...b.hit) < view.min - 1) fail(Math.min(...b.hit) < (view.min === 44 ? 28 : 20) ? 'hit-area-below-floor' : 'hit-area-small', b.hit.join('x'));
+    if (b.busy) {
+      // A waiting button has no hover, press or readable label. It only has to stay still.
+      const press = await force(['hover', 'active']);
+      if (press.paint !== rest.paint) notes.push(`busy button reacts to a press: ${b.name}`);
+      await force([]);
+      continue;
+    }
     const least = b.large ? 3 : 4.5;
     if (!b.disabled && b.contrast !== null && b.contrast < least) fail('contrast', `${b.contrast} needs ${least}`);
     if (b.size && b.size < (view.name === 'phone' ? 11 : 10)) fail('text-too-small', `${b.size}px`);
@@ -168,10 +210,11 @@ async function check(page, cdp, view, label) {
     const press = await force(view.name === 'desktop' ? ['hover', 'active'] : ['active']);
     if (press.paint === rest.paint) fail(press.shape === rest.shape ? 'no-pressed-state' : 'pressed-is-motion-only');
     else if (view.name === 'desktop' && press.paint === hover.paint && press.shape === hover.shape) fail('pressed-same-as-hover');
-    if (view.name === 'desktop' && hover.paint === rest.paint) fail('no-hover-state');
+    if (view.name === 'desktop' && hover.paint === rest.paint && b.selectable !== 'aria-current') fail('no-hover-state');
     if (view.name === 'phone' && hover.paint !== rest.paint) fail('hover-sticks-on-touch');
     const focus = await force(['focus', 'focus-visible']);
     if (!focus.ring && focus.paint === rest.paint) fail('no-focus-ring');
+    else if (focus.ringContrast !== null && focus.ringContrast < 3) fail('focus-ring-faint', `${focus.ringContrast} needs 3`);
     await force([]);
     // Only the look of an attribute is tried here, and it is put back straight away.
     const withAttr = async (name, value) => {
@@ -181,11 +224,10 @@ async function check(page, cdp, view, label) {
       return seen;
     };
     if (['button', 'input'].includes(b.tag) && !b.selectable) {
-      if ((await withAttr('disabled', '')).paint === rest.paint) fail('disabled-looks-the-same');
+      if ((await withAttr('disabled', '')).paint === rest.paint) notes.push(`would look the same if it were disabled: ${b.name}`);
     }
-    if (b.busy && (await withAttr('aria-busy', 'false')).paint === rest.paint) fail('loading-looks-the-same');
   }
-  return { screen: label, view: view.name, buttons: total, kinds: found.length, unmeasuredContrast: found.filter((b) => b.size && b.contrast === null).length, problems };
+  return { screen: label, view: view.name, buttons: total, kinds: found.length, unmeasuredContrast: found.filter((b) => b.size && b.contrast === null).length, problems, notes };
 }
 
 (async () => {
@@ -196,6 +238,7 @@ async function check(page, cdp, view, label) {
     const context = await browser.newContext({ ...view.opts, colorScheme: theme, reducedMotion: 'reduce' });
     const done = [];
     for (const screen of screens) {
+      if (screen.views && !screen.views.includes(view.name)) continue;
       const label = `${screen.name}-${view.name}-${theme}`;
       const page = await context.newPage();
       try {
@@ -203,6 +246,7 @@ async function check(page, cdp, view, label) {
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
         await page.waitForTimeout(setup.settle ?? 1500);
         await screen.go(page);
+        await page.mouse.move(0, 0); // or the button that opened this screen still counts as hovered
         await page.waitForTimeout(400);
         if (out) await page.screenshot({ path: path.join(out, `${label}.png`) });
         done.push(await check(page, await context.newCDPSession(page), view, label));
@@ -226,6 +270,7 @@ async function check(page, cdp, view, label) {
       lines.set(k, (lines.get(k) || 0) + 1);
     }
     for (const k of lines.keys()) console.log(k);
+    for (const n of new Set(r.notes || [])) console.log(`  note: ${n}`);
   }
   console.log('\nTOTAL', JSON.stringify(tally));
   process.exit(Object.keys(tally).length ? 1 : 0);

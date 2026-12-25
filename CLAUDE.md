@@ -43,6 +43,7 @@ rndpig-landing/
 ├── admin/               # Static admin UI for allowlist management (calls admin-api.rndpig.com)
 └── docs/
     ├── superpowers/specs/   # Design specs (2026-07-04 landing refresh)
+    ├── INTERFACE_STANDARD.md # The style guide for every rndpig.com app
     ├── SUBDOMAIN_SETUP.md   # End-to-end subdomain provisioning playbook
     └── LAWN_APP_PLAN.md     # Migration plan for lawn-control
 ```
@@ -107,6 +108,12 @@ The landing page is the compact portfolio view — it must never lag the portfol
 ---
 
 ## Cross-Project Standards (authoritative source)
+
+### Interface (the style guide)
+
+`docs/INTERFACE_STANDARD.md` is the style guide for every rndpig.com app, current and future: Apple's guidelines turned
+into rules for buttons, loading, sizes, contrast and wording. `scripts/hig/check-buttons.cjs` checks a running page
+against it. When work on any app teaches something new, change the guide here in the same round.
 
 ### Google Analytics
 
