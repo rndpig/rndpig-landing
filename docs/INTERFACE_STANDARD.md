@@ -89,10 +89,14 @@ What breaks it, seen in several apps:
   Cancel or Keep beside it, because it cannot stop the request.
 - **It lives in the data,** keyed by item, not on a button that the next redraw replaces.
 - **It always ends:** on failure too, which means every request has a time limit and a visible message.
+  Put the limit (about 15 seconds) in the one shared busy helper, not in each call. The request may still finish
+  later, so the message says what is unknown: "The change may still save when you are back online."
 - **It ends when the screen is right:** busy lasts until the new data shows, not just until the server answers.
 - **A late answer belongs to the item it was asked about.** If the person moved on, it must not change, close or fill
   in what is open now.
 - **Offline-first apps:** a write that is only queued may never answer. Show no spinner and never lock the button.
+- **An empty list must be a real answer.** Firestore's `getDocs` returns an empty list from its cache when there is no
+  connection. Use `getDocsFromServer`, or treat empty plus `metadata.fromCache` as a failed load with a Retry.
 - **Pop-ups that belong to someone else** may never answer either. A second tap must work.
 
 ## Telling the truth afterwards
