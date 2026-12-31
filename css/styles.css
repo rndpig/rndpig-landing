@@ -523,3 +523,33 @@ main.container {
     .btn:active { transform: none; }
     .btn[aria-busy="true"]::after { animation: pulse 1.4s ease-in-out infinite; }
 }
+
+/* ---- "Chrome" button on each card (Home Screen version on iPhone only) ----- */
+
+.has-chrome { position: relative; }
+.has-chrome .app { padding-right: 6.4rem; }
+.has-chrome .app-arrow { display: none; }
+.open-chrome {
+    position: absolute;
+    top: calc(50% - var(--control) / 2);
+    right: 0.8rem;
+    width: 4.9rem;
+    padding: 0;
+    background: var(--accent-hover);
+    border-color: var(--border-hover);
+    color: var(--accent-bright);
+    text-decoration: none;
+    -webkit-touch-callout: none;
+}
+.open-chrome:active { background: var(--accent-press); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+    .open-chrome:hover:not(:active) { background: oklch(0.70 0.14 259 / 0.22); }
+}
+.arranging .open-chrome { display: none; }
+/* Enlarged text: the button moves up beside the glyph so the words keep the full width. */
+.has-chrome { container-type: inline-size; }
+@container (max-width: 17rem) {
+    .has-chrome .app { padding-right: 0.95rem; align-content: flex-start; }
+    .has-chrome .app-body { flex-basis: 100%; }
+    .open-chrome { top: 0.85rem; right: 0.95rem; width: auto; padding: 0 0.4rem; }
+}
