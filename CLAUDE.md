@@ -33,6 +33,7 @@ No build step needed. Edit files directly.
 rndpig-landing/
 ├── index.html           # Single-page app launcher
 ├── js/arrange.js        # Arrange mode, with the vendored js/Sortable.min.js
+├── js/open-in-chrome.js # "Chrome" button per card, only in the iPhone Home Screen version
 ├── js/update-check.js   # Reloads a saved Home Screen page when a newer version is published
 │                        #   (compares GitHub Pages' Last-Modified publish time; loaded by index + admin)
 ├── css/styles.css       # All styles, OKLCH tokens, pig-pink dark theme
@@ -93,6 +94,9 @@ The landing page is the compact portfolio view — it must never lag the portfol
 - **Grid**: `repeat(auto-fit, minmax(min(100%, 330px), 1fr))` — no breakpoint math.
 - **Motion**: CSS-only entrance stagger; `prefers-reduced-motion` collapses it.
 - **All project links**: `target="_blank" rel="noopener noreferrer"`
+- **Chrome button** (2026-12-31): opened from an iPhone Home Screen icon, each card also gets a button that opens
+  the app in Chrome (`googlechromes://`), where Share > Add to Home Screen works. iOS has no install API for web pages.
+  A new app that has a separate `/app/` version needs `data-install="/app/"` on its card link.
 - **Arrange mode** (added 2026-08-24, per-device persistence 2026-09-08): the header **Arrange**
   button toggles drag-to-reorder on the app cards (vendored `js/Sortable.min.js` = SortableJS 1.15.6
   MIT, no build/CDN; wired in `js/arrange.js`). Model: the **committed `<li>` order in `index.html`
