@@ -195,4 +195,16 @@ export const APPS = [
     glow: 'oklch(0.80 0.02 250)',
     glyph: 'lucide/message-circle-question-mark',
   },
+  {
+    id: 'dept56-gallery',
+    label: 'Dept56',
+    // A Vite app at its repo root, so public/ and index.html sit there.
+    out: 'dept56-gallery/public',
+    // A Christmas tree, the owner's pick (2026-12-31). The app's own red and
+    // green are taken (gathering, lawn, finance), so this is magenta, the gap
+    // between home's purple (305) and the snout's pale pink (356).
+    color: 'oklch(0.72 0.20 335)',
+    glow: 'oklch(0.62 0.22 335)',
+    glyph: 'tabler/christmas-tree',
+  },
 ]
